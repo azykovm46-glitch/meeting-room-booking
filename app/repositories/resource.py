@@ -41,3 +41,9 @@ async def get_resources(
     total = await session.scalar(count_query)
 
     return result.scalars().all(), total
+
+async def get_resource_by_id(
+    session: AsyncSession,
+    resource_id: int
+) -> Resource | None:
+    return await session.get(Resource, resource_id)

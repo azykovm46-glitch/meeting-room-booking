@@ -3,3 +3,6 @@ class AuthenticationError(Exception):
 
 class ForbiddenError(Exception):
     pass
+
+class NotFoundError(Exception):
+    pass

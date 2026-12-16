@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.exceptions import AuthenticationError, ForbiddenError
 
+from app.core.exceptions import NotFoundError
 
 def error_response(status_code, code, message, details=None):
     return JSONResponse(
@@ -61,4 +62,14 @@ async def forbidden_error_handler(
         403,
         "FORBIDDEN",
         "Недостаточно прав для выполнения операции"
+    )
+
+async def not_found_error_handler(
+    request: Request,
+    exc: NotFoundError
+):
+    return error_response(
+        404,
+        "NOT_FOUND",
+        str(exc)
     )

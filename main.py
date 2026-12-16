@@ -2,11 +2,18 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from app.routers import system, auth, resource
-from app.core.exceptions import AuthenticationError, ForbiddenError
+
+from app.core.exceptions import (
+    AuthenticationError,
+    ForbiddenError,
+    NotFoundError
+)
+
 from app.core.handlers import (
     authentication_error_handler,
     validation_error_handler,
-    forbidden_error_handler
+    forbidden_error_handler,
+    not_found_error_handler
 )
 
 
@@ -29,6 +36,11 @@ app.add_exception_handler(
 app.add_exception_handler(
     ForbiddenError,
     forbidden_error_handler
+)
+
+app.add_exception_handler(
+    NotFoundError,
+    not_found_error_handler
 )
 
 

@@ -14,6 +14,8 @@ from app.services.resource import (
     list_resources
 )
 
+from fastapi import Path
+from app.services.resource import get_resource
 
 router = APIRouter(
     prefix="/resources",
@@ -60,3 +62,15 @@ async def get_rooms(
         offset,
         is_active
     )
+
+@router.get(
+    "/{resource_id}",
+    response_model=ResourceResponse,
+    operation_id="getResource"
+)
+async def get_room(
+    resource_id: int = Path(ge=1, le=2**63 - 1),
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session)
+):
+    return await get_resource(session, resource_id)

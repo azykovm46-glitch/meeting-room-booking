@@ -1,5 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import NotFoundError
+from app.repositories.resource import get_resource_by_id
+
 from app.models import Resource
 from app.repositories.resource import (
     add_resource,
@@ -58,3 +61,17 @@ async def list_resources(
         data=resources,
         pagination=pagination
     )
+
+async def get_resource(
+    session: AsyncSession,
+    resource_id: int
+) -> Resource:
+    resource = await get_resource_by_id(
+        session,
+        resource_id
+    )
+
+    if resource is None:
+        raise NotFoundError("Переговорка не найдена")
+
+    return resource
