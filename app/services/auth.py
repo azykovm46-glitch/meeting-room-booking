@@ -5,10 +5,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AuthenticationError
 from app.core.security import (
     verify_password,
-    create_access_token
+    create_access_token,
+    decode_access_token
 )
-from app.repositories.user import get_user_by_username
-
+from app.repositories.user import (
+    get_user_by_username,
+    get_user_by_id
+)
 
 async def authenticate_user(
     session: AsyncSession,
@@ -30,3 +33,16 @@ async def authenticate_user(
         raise AuthenticationError()
 
     return create_access_token(user.id)
+
+async def get_current_user(
+    session: AsyncSession,
+    token: str
+):
+    user_id = decode_access_token(token)
+
+    user = await get_user_by_id(session, user_id)
+
+    if user is None:
+        raise AuthenticationError()
+
+    return user

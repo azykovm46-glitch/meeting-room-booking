@@ -4,7 +4,7 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.core.exceptions import AuthenticationError
+from app.core.exceptions import AuthenticationError, ForbiddenError
 
 
 def error_response(status_code, code, message, details=None):
@@ -28,7 +28,7 @@ async def authentication_error_handler(
     return error_response(
         401,
         "UNAUTHORIZED",
-        "Неверный логин или пароль"
+        "Ошибка аутентификации"
     )
 
 
@@ -52,4 +52,13 @@ async def validation_error_handler(
         "VALIDATION_ERROR",
         "Ошибка проверки данных",
         details
+    )
+async def forbidden_error_handler(
+    request: Request,
+    exc: ForbiddenError
+):
+    return error_response(
+        403,
+        "FORBIDDEN",
+        "Недостаточно прав для выполнения операции"
     )
