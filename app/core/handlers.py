@@ -1,0 +1,55 @@
+from uuid import uuid4
+
+from fastapi import Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from app.core.exceptions import AuthenticationError
+
+
+def error_response(status_code, code, message, details=None):
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "error": {
+                "code": code,
+                "message": message,
+                "details": details or [],
+                "request_id": str(uuid4())
+            }
+        }
+    )
+
+
+async def authentication_error_handler(
+    request: Request,
+    exc: AuthenticationError
+):
+    return error_response(
+        401,
+        "UNAUTHORIZED",
+        "Неверный логин или пароль"
+    )
+
+
+async def validation_error_handler(
+    request: Request,
+    exc: RequestValidationError
+):
+    details = []
+
+    for error in exc.errors():
+        details.append({
+            "field": ".".join(
+                str(item) for item in error["loc"][1:]
+            ),
+            "issue": error["type"],
+            "message": error["msg"]
+        })
+
+    return error_response(
+        422,
+        "VALIDATION_ERROR",
+        "Ошибка проверки данных",
+        details
+    )

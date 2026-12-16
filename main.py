@@ -1,6 +1,12 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 
-from app.routers import system
+from app.routers import system, auth
+from app.core.exceptions import AuthenticationError
+from app.core.handlers import (
+    authentication_error_handler,
+    validation_error_handler
+)
 
 
 app = FastAPI(
@@ -8,4 +14,17 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
+app.add_exception_handler(
+    AuthenticationError,
+    authentication_error_handler
+)
+
+app.add_exception_handler(
+    RequestValidationError,
+    validation_error_handler
+)
+
+
 app.include_router(system.router, prefix="/api/v1")
+app.include_router(auth.router, prefix="/api/v1")
