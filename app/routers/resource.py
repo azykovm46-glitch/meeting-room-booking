@@ -1,0 +1,62 @@
+from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_session
+from app.dependencies import current_user, current_admin
+from app.models import User
+from app.schemas.resource import (
+    CreateResourceRequest,
+    ResourceResponse,
+    ResourceList
+)
+from app.services.resource import (
+    create_resource,
+    list_resources
+)
+
+
+router = APIRouter(
+    prefix="/resources",
+    tags=["resources"]
+)
+
+
+@router.post(
+    "",
+    response_model=ResourceResponse,
+    status_code=201,
+    operation_id="createResource"
+)
+async def create_room(
+    data: CreateResourceRequest,
+    response: Response,
+    admin: User = Depends(current_admin),
+    session: AsyncSession = Depends(get_session)
+):
+    resource = await create_resource(session, data)
+
+    response.headers["Location"] = (
+        f"/api/v1/resources/{resource.id}"
+    )
+
+    return resource
+
+
+@router.get(
+    "",
+    response_model=ResourceList,
+    operation_id="listResources"
+)
+async def get_rooms(
+    limit: int = Query(default=20, ge=1),
+    offset: int = Query(default=0, ge=0),
+    is_active: bool | None = None,
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session)
+):
+    return await list_resources(
+        session,
+        limit,
+        offset,
+        is_active
+    )
