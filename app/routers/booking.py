@@ -45,7 +45,8 @@ async def create_new_booking(
     booking = await create_booking(
         session,
         data,
-        user.id
+        user.id,
+        idempotency_key
     )
 
     response.headers["Location"] = (

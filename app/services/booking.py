@@ -29,13 +29,46 @@ from app.repositories.booking import (
 from app.schemas.booking import BookingList
 from app.schemas.resource import Pagination
 
+from uuid import UUID
+
+from app.schemas.booking import BookingResponse
+from app.services.idempotency import calculate_request_hash
+from app.repositories.idempotency import (
+    get_record,
+    save_record
+)
+
 async def create_booking(
     session: AsyncSession,
     data: CreateBookingRequest,
-    user_id: int
-) -> Booking:
+    user_id: int,
+    idempotency_key: UUID
+) -> BookingResponse:
     try:
         await lock_user(session, user_id)
+
+        request_hash = calculate_request_hash(data)
+
+        record = await get_record(
+            session,
+            user_id,
+            idempotency_key
+        )
+
+        if record is not None:
+            if record.request_hash != request_hash:
+                raise ConflictError(
+                    "IDEMPOTENCY_MISMATCH",
+                    "Ключ уже использован для другого запроса"
+                )
+
+            response = BookingResponse.model_validate(
+                record.response_data
+            )
+
+            await session.commit()
+
+            return response
 
         now = datetime.now(timezone.utc)
 
@@ -96,9 +129,19 @@ async def create_booking(
 
         await add_booking(session, booking)
 
+        response = BookingResponse.model_validate(booking)
+
+        await save_record(
+            session,
+            user_id,
+            idempotency_key,
+            request_hash,
+            response.model_dump(mode="json")
+        )
+
         await session.commit()
 
-        return booking
+        return response
 
     except IntegrityError as exc:
         await session.rollback()
@@ -114,7 +157,6 @@ async def create_booking(
     except Exception:
         await session.rollback()
         raise
-
 async def change_booking_status(
     session: AsyncSession,
     booking_id: int,
