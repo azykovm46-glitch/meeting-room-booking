@@ -1,6 +1,10 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
+from app.clients.calendar import CalendarClient
+from app.core.config import settings
 from app.routers import system, auth, resource, booking
 
 from app.core.exceptions import (
@@ -23,9 +27,22 @@ from app.core.handlers import (
 )
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.calendar = CalendarClient(
+        settings.CALENDAR_BASE_URL
+    )
+
+    try:
+        yield
+    finally:
+        await app.state.calendar.close()
+
+
 app = FastAPI(
     title="Meeting Room Booking API",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 

@@ -101,8 +101,8 @@ async def booking_validation_error_handler(
 ):
     return error_response(
         422,
-        "VALIDATION_ERROR",
-        "Ошибка проверки данных",
+        exc.code,
+        str(exc),
         [
             {
                 "field": exc.field,

@@ -38,11 +38,15 @@ from app.repositories.idempotency import (
     save_record
 )
 
+from datetime import timedelta
+from app.clients.calendar import CalendarClient
+
 async def create_booking(
     session: AsyncSession,
     data: CreateBookingRequest,
     user_id: int,
-    idempotency_key: UUID
+    idempotency_key: UUID,
+    calendar: CalendarClient
 ) -> BookingResponse:
     try:
         await lock_user(session, user_id)
@@ -92,6 +96,23 @@ async def create_booking(
                 "Переговорка недоступна"
             )
 
+        moscow_timezone = timezone(timedelta(hours=3))
+
+        booking_date = data.starts_at.astimezone(
+            moscow_timezone
+        ).date()
+
+        is_working, is_stale = await calendar.is_working_day(
+            booking_date
+        )
+
+        if not is_working:
+            raise BookingValidationError(
+                "starts_at",
+                "Бронирование в нерабочий день запрещено",
+                "NON_WORKING_DAY"
+            )
+
         overlap = await has_overlap(
             session,
             data.resource_id,
@@ -124,7 +145,7 @@ async def create_booking(
             ends_at=data.ends_at,
             comment=data.comment,
             status="pending",
-            calendar_data_stale=False
+            calendar_data_stale=is_stale
         )
 
         await add_booking(session, booking)
@@ -157,6 +178,7 @@ async def create_booking(
     except Exception:
         await session.rollback()
         raise
+
 async def change_booking_status(
     session: AsyncSession,
     booking_id: int,

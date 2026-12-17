@@ -13,6 +13,8 @@ from app.core.exceptions import (
 from app.models import User
 from app.services.auth import get_current_user
 
+from fastapi import Request
+from app.clients.calendar import CalendarClient
 
 bearer = HTTPBearer(
     auto_error=False,
@@ -40,3 +42,6 @@ async def current_admin(
         raise ForbiddenError()
 
     return user
+
+async def get_calendar(request: Request) -> CalendarClient:
+    return request.app.state.calendar

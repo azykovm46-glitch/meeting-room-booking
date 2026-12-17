@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     POSTGRES_PORT: int
     JWT_SECRET_KEY: str
     JWT_EXPIRE_MINUTES: int = 60
+    CALENDAR_BASE_URL: str
 
     model_config = SettingsConfigDict(
         env_file=".env",

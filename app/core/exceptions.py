@@ -17,8 +17,14 @@ class ConflictError(Exception):
 
 
 class BookingValidationError(Exception):
-    def __init__(self, field: str, message: str):
+    def __init__(
+        self,
+        field: str,
+        message: str,
+        code: str = "VALIDATION_ERROR"
+    ):
         self.field = field
+        self.code = code
         super().__init__(message)
 
 class InvalidRequestError(Exception):

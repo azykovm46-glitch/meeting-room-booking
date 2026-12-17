@@ -23,6 +23,9 @@ from pydantic import AwareDatetime
 from app.schemas.booking import BookingList
 from app.services.booking import list_bookings, get_booking
 
+from app.clients.calendar import CalendarClient
+from app.dependencies import get_calendar
+
 router = APIRouter(
     prefix="/bookings",
     tags=["bookings"]
@@ -40,13 +43,15 @@ async def create_new_booking(
     response: Response,
     idempotency_key: UUID = Header(alias="Idempotency-Key"),
     user: User = Depends(current_user),
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    calendar: CalendarClient = Depends(get_calendar)
 ):
     booking = await create_booking(
         session,
         data,
         user.id,
-        idempotency_key
+        idempotency_key,
+        calendar
     )
 
     response.headers["Location"] = (
