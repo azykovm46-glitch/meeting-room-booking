@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.database import engine
 from app.services.expiration import expiration_worker
 
-from app.routers import system, auth, resource, booking
+from app.routers import system, auth, resource, booking, equipment
 
 from app.core.exceptions import (
     AuthenticationError,
@@ -102,3 +102,4 @@ app.include_router(system.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(resource.router, prefix="/api/v1")
 app.include_router(booking.router, prefix="/api/v1")
+app.include_router(equipment.router, prefix="/api/v1")
