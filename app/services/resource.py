@@ -39,7 +39,8 @@ async def list_resources(
     session: AsyncSession,
     limit: int,
     offset: int,
-    is_active: bool | None
+    is_active: bool | None,
+    equipment_id: int | None = None
 ) -> ResourceList:
     limit = min(limit, 100)
 
@@ -47,7 +48,8 @@ async def list_resources(
         session,
         limit,
         offset,
-        is_active
+        is_active,
+        equipment_id
     )
 
     pagination = Pagination(
