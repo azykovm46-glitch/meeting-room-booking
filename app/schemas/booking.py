@@ -10,6 +10,7 @@ from pydantic import (
     field_validator
 )
 
+from app.schemas.resource import Pagination
 
 class CreateBookingRequest(BaseModel):
     resource_id: int = Field(ge=1, le=2**63 - 1)
@@ -66,3 +67,7 @@ class BookingResponse(BaseModel):
     comment: str | None
     created_at: datetime
     calendar_data_stale: bool
+
+class BookingList(BaseModel):
+    data: list[BookingResponse]
+    pagination: Pagination

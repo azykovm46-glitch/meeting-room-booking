@@ -12,6 +12,7 @@ from app.core.exceptions import (
     BookingValidationError
 )
 
+from app.core.exceptions import InvalidRequestError
 
 def error_response(status_code, code, message, details=None):
     return JSONResponse(
@@ -109,4 +110,14 @@ async def booking_validation_error_handler(
                 "message": str(exc)
             }
         ]
+    )
+
+async def invalid_request_error_handler(
+    request: Request,
+    exc: InvalidRequestError
+):
+    return error_response(
+        400,
+        "INVALID_REQUEST",
+        str(exc)
     )

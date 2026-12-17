@@ -8,7 +8,8 @@ from app.core.exceptions import (
     ForbiddenError,
     NotFoundError,
     ConflictError,
-    BookingValidationError
+    BookingValidationError,
+    InvalidRequestError
 )
 
 from app.core.handlers import (
@@ -17,7 +18,8 @@ from app.core.handlers import (
     forbidden_error_handler,
     not_found_error_handler,
     conflict_error_handler,
-    booking_validation_error_handler
+    booking_validation_error_handler,
+    invalid_request_error_handler
 )
 
 
@@ -55,6 +57,11 @@ app.add_exception_handler(
 app.add_exception_handler(
     BookingValidationError,
     booking_validation_error_handler
+)
+
+app.add_exception_handler(
+    InvalidRequestError,
+    invalid_request_error_handler
 )
 
 

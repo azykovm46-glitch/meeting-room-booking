@@ -65,3 +65,61 @@ async def get_booking_for_update(
     )
 
     return await session.scalar(query)
+
+async def get_bookings(
+    session: AsyncSession,
+    user_id: int,
+    limit: int,
+    offset: int,
+    resource_id: int | None,
+    status: str | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    sort: str
+):
+    filters = [
+        Booking.user_id == user_id
+    ]
+
+    if resource_id is not None:
+        filters.append(Booking.resource_id == resource_id)
+
+    if status is not None:
+        filters.append(Booking.status == status)
+
+    if date_from is not None:
+        filters.append(Booking.starts_at >= date_from)
+
+    if date_to is not None:
+        filters.append(Booking.starts_at < date_to)
+
+    sort_fields = {
+        "starts_at": Booking.starts_at,
+        "created_at": Booking.created_at
+    }
+
+    field = sort_fields[sort.removeprefix("-")]
+
+    if sort.startswith("-"):
+        order = field.desc()
+    else:
+        order = field.asc()
+
+    query = (
+        select(Booking)
+        .where(*filters)
+        .order_by(order, Booking.id)
+        .limit(limit)
+        .offset(offset)
+    )
+
+    count_query = (
+        select(func.count())
+        .select_from(Booking)
+        .where(*filters)
+    )
+
+    result = await session.execute(query)
+    total = await session.scalar(count_query)
+
+    return result.scalars().all(), total

@@ -20,3 +20,6 @@ class BookingValidationError(Exception):
     def __init__(self, field: str, message: str):
         self.field = field
         super().__init__(message)
+
+class InvalidRequestError(Exception):
+    pass

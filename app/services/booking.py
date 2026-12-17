@@ -21,6 +21,14 @@ from app.repositories.booking import (
 from app.core.exceptions import ForbiddenError
 from app.repositories.booking import get_booking_for_update
 
+from app.core.exceptions import InvalidRequestError
+from app.repositories.booking import (
+    get_bookings,
+    get_booking_by_id
+)
+from app.schemas.booking import BookingList
+from app.schemas.resource import Pagination
+
 async def create_booking(
     session: AsyncSession,
     data: CreateBookingRequest,
@@ -146,3 +154,71 @@ async def change_booking_status(
     except Exception:
         await session.rollback()
         raise
+
+async def list_bookings(
+    session: AsyncSession,
+    user_id: int,
+    limit: int,
+    offset: int,
+    resource_id: int | None,
+    status: str | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+    sort: str
+) -> BookingList:
+    allowed_sort = {
+        "starts_at",
+        "-starts_at",
+        "created_at",
+        "-created_at"
+    }
+
+    if sort not in allowed_sort:
+        raise InvalidRequestError(
+            "Недопустимое поле сортировки"
+        )
+
+    limit = min(limit, 100)
+
+    bookings, total = await get_bookings(
+        session,
+        user_id,
+        limit,
+        offset,
+        resource_id,
+        status,
+        date_from,
+        date_to,
+        sort
+    )
+
+    pagination = Pagination(
+        total=total,
+        limit=limit,
+        offset=offset,
+        has_more=offset + len(bookings) < total
+    )
+
+    return BookingList(
+        data=bookings,
+        pagination=pagination
+    )
+
+
+async def get_booking(
+    session: AsyncSession,
+    booking_id: int,
+    user_id: int
+) -> Booking:
+    booking = await get_booking_by_id(
+        session,
+        booking_id
+    )
+
+    if booking is None:
+        raise NotFoundError("Бронь не найдена")
+
+    if booking.user_id != user_id:
+        raise ForbiddenError()
+
+    return booking

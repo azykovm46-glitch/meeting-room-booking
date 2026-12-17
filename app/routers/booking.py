@@ -15,6 +15,13 @@ from app.services.booking import (
     change_booking_status
 )
 
+from typing import Literal
+
+from fastapi import Query
+from pydantic import AwareDatetime
+
+from app.schemas.booking import BookingList
+from app.services.booking import list_bookings, get_booking
 
 router = APIRouter(
     prefix="/bookings",
@@ -81,4 +88,63 @@ async def cancel_booking(
         booking_id,
         user.id,
         "cancelled"
+    )
+
+@router.get(
+    "",
+    response_model=BookingList,
+    operation_id="listBookings"
+)
+async def get_all_bookings(
+    limit: int = Query(default=20, ge=1),
+    offset: int = Query(default=0, ge=0, le=2**63 - 1),
+    resource_id: int | None = Query(
+        default=None,
+        ge=1,
+        le=2**63 - 1
+    ),
+    status: Literal[
+        "pending",
+        "confirmed",
+        "cancelled"
+    ] | None = None,
+    date_from: AwareDatetime | None = Query(
+        default=None,
+        alias="from"
+    ),
+    date_to: AwareDatetime | None = Query(
+        default=None,
+        alias="to"
+    ),
+    sort: str = "starts_at",
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session)
+):
+    return await list_bookings(
+        session,
+        user.id,
+        limit,
+        offset,
+        resource_id,
+        status,
+        date_from,
+        date_to,
+        sort
+    )
+
+
+@router.get(
+    "/{booking_id}",
+    response_model=BookingResponse,
+    operation_id="getBooking"
+)
+async def get_one_booking(
+    booking_id: int = Path(ge=1, le=2**63 - 1),
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session)
+):
+    return await get_booking(
+        session,
+        booking_id,
+        user.id
     )
