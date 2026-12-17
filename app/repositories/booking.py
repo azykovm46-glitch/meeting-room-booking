@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Booking
 
+from sqlalchemy import update
 
 async def add_booking(
     session: AsyncSession,
@@ -123,3 +124,21 @@ async def get_bookings(
     total = await session.scalar(count_query)
 
     return result.scalars().all(), total
+
+async def cancel_expired_bookings(
+    session: AsyncSession,
+    cutoff: datetime
+) -> int:
+    query = (
+        update(Booking)
+        .where(
+            Booking.status == "pending",
+            Booking.created_at <= cutoff
+        )
+        .values(status="cancelled")
+        .returning(Booking.id)
+    )
+
+    result = await session.execute(query)
+
+    return len(result.scalars().all())

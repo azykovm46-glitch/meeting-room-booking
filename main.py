@@ -1,10 +1,15 @@
-from contextlib import asynccontextmanager
+import asyncio
+
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
 from app.clients.calendar import CalendarClient
 from app.core.config import settings
+from app.core.database import engine
+from app.services.expiration import expiration_worker
+
 from app.routers import system, auth, resource, booking
 
 from app.core.exceptions import (
@@ -33,10 +38,21 @@ async def lifespan(app: FastAPI):
         settings.CALENDAR_BASE_URL
     )
 
+    expiration_task = asyncio.create_task(
+        expiration_worker()
+    )
+
     try:
         yield
+
     finally:
+        expiration_task.cancel()
+
+        with suppress(asyncio.CancelledError):
+            await expiration_task
+
         await app.state.calendar.close()
+        await engine.dispose()
 
 
 app = FastAPI(

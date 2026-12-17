@@ -41,6 +41,9 @@ from app.repositories.idempotency import (
 from datetime import timedelta
 from app.clients.calendar import CalendarClient
 
+from app.services.expiration import BOOKING_TIMEOUT
+
+
 async def create_booking(
     session: AsyncSession,
     data: CreateBookingRequest,
@@ -196,6 +199,21 @@ async def change_booking_status(
 
         if booking.user_id != user_id:
             raise ForbiddenError()
+
+        if (
+            booking.status == "pending"
+            and new_status == "confirmed"
+            and datetime.now(timezone.utc)
+            >= booking.created_at + BOOKING_TIMEOUT
+        ):
+            booking.status = "cancelled"
+
+            await session.commit()
+
+            raise ConflictError(
+                "INVALID_STATE",
+                "Время подтверждения бронирования истекло"
+            )
 
         allowed_transitions = {
             "pending": {"confirmed", "cancelled"},
