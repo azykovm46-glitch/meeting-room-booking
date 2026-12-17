@@ -142,3 +142,27 @@ async def cancel_expired_bookings(
     result = await session.execute(query)
 
     return len(result.scalars().all())
+
+async def get_busy_intervals(
+    session: AsyncSession,
+    resource_id: int,
+    day_start: datetime,
+    day_end: datetime
+):
+    query = (
+        select(
+            Booking.starts_at,
+            Booking.ends_at
+        )
+        .where(
+            Booking.resource_id == resource_id,
+            Booking.status.in_(["pending", "confirmed"]),
+            Booking.starts_at < day_end,
+            Booking.ends_at > day_start
+        )
+        .order_by(Booking.starts_at)
+    )
+
+    result = await session.execute(query)
+
+    return result.all()

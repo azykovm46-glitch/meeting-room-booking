@@ -17,6 +17,11 @@ from app.services.resource import (
 from fastapi import Path
 from app.services.resource import get_resource
 
+from datetime import date
+
+from app.schemas.availability import AvailabilityResponse
+from app.services.availability import get_availability
+
 router = APIRouter(
     prefix="/resources",
     tags=["resources"]
@@ -74,3 +79,20 @@ async def get_room(
     session: AsyncSession = Depends(get_session)
 ):
     return await get_resource(session, resource_id)
+
+@router.get(
+    "/{resource_id}/availability",
+    response_model=AvailabilityResponse,
+    operation_id="getResourceAvailability"
+)
+async def room_availability(
+    resource_id: int = Path(ge=1, le=2**63 - 1),
+    day: date = Query(alias="date"),
+    user: User = Depends(current_user),
+    session: AsyncSession = Depends(get_session)
+):
+    return await get_availability(
+        session,
+        resource_id,
+        day
+    )
