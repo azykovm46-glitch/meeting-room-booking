@@ -18,6 +18,8 @@ from app.repositories.booking import (
     count_active_bookings
 )
 
+from app.core.exceptions import ForbiddenError
+from app.repositories.booking import get_booking_for_update
 
 async def create_booking(
     session: AsyncSession,
@@ -100,6 +102,46 @@ async def create_booking(
             ) from exc
 
         raise
+
+    except Exception:
+        await session.rollback()
+        raise
+
+async def change_booking_status(
+    session: AsyncSession,
+    booking_id: int,
+    user_id: int,
+    new_status: str
+) -> Booking:
+    try:
+        booking = await get_booking_for_update(
+            session,
+            booking_id
+        )
+
+        if booking is None:
+            raise NotFoundError("Бронь не найдена")
+
+        if booking.user_id != user_id:
+            raise ForbiddenError()
+
+        allowed_transitions = {
+            "pending": {"confirmed", "cancelled"},
+            "confirmed": {"cancelled"},
+            "cancelled": set()
+        }
+
+        if new_status not in allowed_transitions[booking.status]:
+            raise ConflictError(
+                "INVALID_STATE",
+                "Недопустимое изменение статуса брони"
+            )
+
+        booking.status = new_status
+
+        await session.commit()
+
+        return booking
 
     except Exception:
         await session.rollback()

@@ -53,3 +53,15 @@ async def count_active_bookings(
     )
 
     return await session.scalar(query)
+
+async def get_booking_for_update(
+    session: AsyncSession,
+    booking_id: int
+) -> Booking | None:
+    query = (
+        select(Booking)
+        .where(Booking.id == booking_id)
+        .with_for_update()
+    )
+
+    return await session.scalar(query)
