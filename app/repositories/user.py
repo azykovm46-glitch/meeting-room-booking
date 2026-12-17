@@ -20,3 +20,15 @@ async def get_user_by_id(
     user_id: int
 ) -> User | None:
     return await session.get(User, user_id)
+
+async def lock_user(
+    session: AsyncSession,
+    user_id: int
+) -> None:
+    query = (
+        select(User.id)
+        .where(User.id == user_id)
+        .with_for_update()
+    )
+
+    await session.execute(query)

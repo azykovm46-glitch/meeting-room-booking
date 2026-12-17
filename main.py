@@ -1,19 +1,23 @@
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
-from app.routers import system, auth, resource
+from app.routers import system, auth, resource, booking
 
 from app.core.exceptions import (
     AuthenticationError,
     ForbiddenError,
-    NotFoundError
+    NotFoundError,
+    ConflictError,
+    BookingValidationError
 )
 
 from app.core.handlers import (
     authentication_error_handler,
     validation_error_handler,
     forbidden_error_handler,
-    not_found_error_handler
+    not_found_error_handler,
+    conflict_error_handler,
+    booking_validation_error_handler
 )
 
 
@@ -43,7 +47,18 @@ app.add_exception_handler(
     not_found_error_handler
 )
 
+app.add_exception_handler(
+    ConflictError,
+    conflict_error_handler
+)
+
+app.add_exception_handler(
+    BookingValidationError,
+    booking_validation_error_handler
+)
+
 
 app.include_router(system.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(resource.router, prefix="/api/v1")
+app.include_router(booking.router, prefix="/api/v1")
