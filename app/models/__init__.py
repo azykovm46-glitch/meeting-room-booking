@@ -1,6 +1,12 @@
 from app.models.user import User
 from app.models.resource import Resource
 from app.models.booking import Booking
+from app.models.idempotency import IdempotencyRecord
 
 
-__all__ = ["User", "Resource", "Booking"]
+__all__ = [
+    "User",
+    "Resource",
+    "Booking",
+    "IdempotencyRecord"
+]
