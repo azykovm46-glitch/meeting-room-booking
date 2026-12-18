@@ -27,6 +27,8 @@ tags:
     description: Брони
   - name: system
     description: Служебные операции
+  - name: equipment
+    description: Справочник оборудования и оснащение переговорок
 
 paths:
 
@@ -62,6 +64,12 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
+        - name: equipment_id
+          in: query
+          description: Только комнаты с указанным видом оборудования. Совместим с is_active.
+          required: false
+          schema: {type: integer, format: int64, minimum: 1}
+          example: 1
         - name: is_active
           in: query
           required: false
@@ -348,6 +356,144 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
 
+  # Индивидуальное расширение — оборудование
+  /equipment:
+    get:
+      tags: [equipment]
+      operationId: listEquipment
+      summary: Получить справочник оборудования
+      responses:
+        "200":
+          description: Список оборудования
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentList"
+              example: {data: [{id: 1, name: Проектор, created_at: "2026-12-17T10:00:00Z"}]}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      tags: [equipment]
+      operationId: createEquipment
+      summary: Добавить вид оборудования (администратор)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEquipmentRequest"
+      responses:
+        "201":
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentResponse"
+              example: {id: 1, name: Проектор, created_at: "2026-12-17T10:00:00Z"}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Такое оборудование уже существует
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: EQUIPMENT_ALREADY_EXISTS
+                  message: Такое оборудование уже существует
+                  details: []
+                  request_id: "req_f190"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /resources/{resource_id}/equipment:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      tags: [equipment]
+      operationId: listResourceEquipment
+      summary: Посмотреть оснащение переговорки
+      responses:
+        "200":
+          description: Список оборудования
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentList"
+              example: {data: [{id: 1, name: Проектор, created_at: "2026-12-17T10:00:00Z"}]}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+    post:
+      tags: [equipment]
+      operationId: attachEquipment
+      summary: Добавить оборудование в переговорку (администратор)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttachEquipmentRequest"
+      responses:
+        "201":
+          description: Запись создана
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentResponse"
+              example: {id: 1, name: Проектор, created_at: "2026-12-17T10:00:00Z"}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Оборудование уже добавлено в переговорку
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: EQUIPMENT_ALREADY_ASSIGNED
+                  message: Оборудование уже добавлено в переговорку
+                  details: []
+                  request_id: "req_f190"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /resources/{resource_id}/equipment/{equipment_id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - name: equipment_id
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    delete:
+      tags: [equipment]
+      operationId: detachEquipment
+      summary: Убрать оборудование из переговорки (администратор)
+      responses:
+        "204":
+          description: Связь удалена, оборудование осталось в справочнике
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
 components:
 
   securitySchemes:
@@ -410,6 +556,40 @@ components:
       example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
 
   schemas:
+    CreateEquipmentRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: Название после удаления пробелов по краям. Регистр учитывается.
+          minLength: 1
+          maxLength: 100
+      examples: [{name: Проектор}]
+
+    AttachEquipmentRequest:
+      type: object
+      required: [equipment_id]
+      properties:
+        equipment_id: {type: integer, format: int64, minimum: 1}
+      examples: [{equipment_id: 1}]
+
+    EquipmentResponse:
+      type: object
+      required: [id, name, created_at]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}
+        created_at: {type: string, format: date-time}
+
+    EquipmentList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EquipmentResponse"
 
     TokenRequest:
       type: object
