@@ -15,5 +15,48 @@ services:
       timeout: 5s
       retries: 5
 
+  calendar:
+    build: .
+    command: ["uvicorn", "stub_calendar.main:app", "--host", "0.0.0.0", "--port", "9000"]
+    ports:
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:9000/control/mode', timeout=2).read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+      CALENDAR_BASE_URL: ${COMPOSE_CALENDAR_URL:-http://calendar:9000}
+    depends_on:
+      db:
+        condition: service_healthy
+      calendar:
+        condition: service_healthy
+    command:
+      - sh
+      - -ec
+      - |
+        alembic upgrade head
+        python -m app.seed
+        exec uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).read()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
 volumes:
   postgres_data:

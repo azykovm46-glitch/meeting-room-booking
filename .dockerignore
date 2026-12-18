@@ -1,0 +1,13 @@
+*
+!requirements*.txt
+!main.py
+!alembic.ini
+!app/
+!app/**
+!migrations/
+!migrations/**
+!stub_calendar/
+!stub_calendar/**
+**/__pycache__/
+**/*.pyc
+**/.env*
