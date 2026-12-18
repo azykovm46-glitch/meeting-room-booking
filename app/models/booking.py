@@ -2,6 +2,8 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Index,
+    text,
     String,
     DateTime,
     ForeignKey,
@@ -57,6 +59,13 @@ class Booking(Base):
     )
 
     __table_args__ = (
+        Index("ix_bookings_user_start_id", "user_id", "starts_at", "id"),
+        Index("ix_bookings_user_created_id", "user_id", "created_at", "id"),
+        Index("ix_bookings_room_start", "resource_id", "starts_at"),
+        Index(
+            "ix_bookings_pending_created", "created_at",
+            postgresql_where=text("status = 'pending'")
+        ),
         CheckConstraint(
             "ends_at > starts_at",
             name="check_booking_time"
